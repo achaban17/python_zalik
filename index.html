@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Залік з Python — Полтавський фаховий коледж</title>
+<meta name="claude:search" content="Інтерактивна сторінка заліку з Python для студентів коледжу: реєстрація, вибір квитка з 40 карток, три рівні завдань (тест, пошук помилок у коді, написання програми) з таймерами на 40 хвилин, автоперевірка та PDF-звіт. Технологічний темний/світлий інтерфейс. Іменники: іспит, екзамен, квиток, заліковий тренажер.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<header class="top">
+  <div class="logoplate"><img src="logo.png" alt="Логотип коледжу"></div>
+  <div class="brand">Залік · Сучасні мови програмування<small>Полтавський фаховий коледж</small></div>
+  <div class="sp"></div>
+  <div id="hdrInfo" class="mut" style="font-size:13px"></div>
+  <div id="hdrTimer" class="timer" style="display:none">40:00</div>
+  <button class="btn sm" id="themeBtn" title="Тема">◐</button>
+</header>
+<main>
+<section class="screen" id="s-reg"><div class="card">
+  <div class="hero"><div class="logoplate"><img src="logo.png" alt=""></div><div><h1>Залік з Python</h1><div class="mut">Полтавський фаховий коледж · ОК16 «Сучасні мови програмування»</div></div></div>
+  <h2>1. Дані студента</h2>
+  <label for="fio">ПІБ</label><input type="text" id="fio" autocomplete="off" placeholder="Прізвище Ім’я По батькові">
+  <label for="grp">Група</label><input type="text" id="grp" autocomplete="off" placeholder="Наприклад, КН-21">
+  <h2 style="margin-top:22px">Правила заліку</h2>
+  <ul class="rules">
+    <li>Загальний час — <b>40 хвилин</b>. Таймер запускається після натискання «Розпочати залік» і не зупиняється, навіть якщо оновити сторінку.</li>
+    <li><b>Рівень 1 · Тест</b> — 12 питань, по <b>30 секунд</b> на кожне. Повертатись до попередніх не можна.</li>
+    <li><b>Рівень 2 · Знайди помилки</b> — 4 фрагменти коду, <b>12 хвилин</b>: оберіть хибний рядок і правильне виправлення.</li>
+    <li><b>Рівень 3 · Власна програма</b> — одна задача за умовою, весь час, що залишився (близько 22 хв). Код перевіряється прихованими тестами.</li>
+    <li>Квиток обирається <b>один раз</b>. Перемикання вкладок, вставлення тексту та копіювання фіксуються у звіті.</li>
+    <li>Наприкінці формується PDF-звіт, який можна завантажити.</li>
+  </ul>
+  <label class="chk"><input type="checkbox" id="agree"><span>З правилами ознайомлений(-а), працюватиму самостійно.</span></label>
+  <div class="err" id="regErr"></div>
+  <button class="btn pri" id="regBtn">Далі — обрати квиток →</button>
+</div></section>
+
+<section class="screen" id="s-pick"><div class="card">
+  <h2>2. Оберіть квиток</h2>
+  <div class="mut" id="pickHint">Усі квитки лежать сорочкою догори. Натисніть на будь-який — він перевернеться, і ви побачите свій номер.</div>
+  <div class="grid" id="grid"></div>
+  <div id="brief" style="display:none">
+    <div style="text-align:center"><div class="mut">Ваш квиток</div><div class="big" id="bigNo">№ 0</div></div>
+    <div class="mut" style="text-align:center;margin-bottom:10px">Python-середовище: <span class="pystat" id="pyStat1"></span></div>
+    <div style="text-align:center"><button class="btn pri" id="startBtn">Розпочати залік (40:00) ▶</button></div>
+    <div class="mut" style="text-align:center;font-size:13px;margin-top:8px">Квиток більше не можна змінити. Таймер піде одразу після натискання.</div>
+  </div>
+</div></section>
+
+<section class="screen" id="s-ex">
+  <div class="topbar"><span class="chip" id="c1">1 · Тест</span><span class="chip" id="c2">2 · Помилки</span><span class="chip" id="c3">3 · Програма</span><div class="sp"></div><span class="chip" id="stTimerWrap">Етап: <b class="mono" id="stTimer">—</b></span></div>
+  <div class="card noselect" id="exBody"></div>
+</section>
+
+<section class="screen" id="s-done"><div class="card" id="doneBody"></div></section>
+</main>
+<footer>Залікова сторінка · дані зберігаються лише у вашому браузері · <a id="tchLink">викладачу</a></footer>
+<div class="modal" id="modal"><div class="card" id="modalBody"></div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
