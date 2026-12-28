@@ -17,7 +17,8 @@ function newState(){return {phase:'reg',seed:(Math.random()*2**31)|0,student:{},
 load(); if(!S||!S.phase) S=newState();
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function shuffled(a,seed){const r=rng(seed),x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
-const K=()=>D.K[S.ticket-1];
+const K=()=>(S.student&&S.student.indiv?D.KI:D.K)[S.ticket-1];
+const formName=()=>S.student&&S.student.indiv?'Індивідуальна':'Стандартна';
 /* ---------- тема ---------- */
 const root=document.documentElement;
 try{const t=localStorage.getItem('zalik_theme');if(t)root.dataset.theme=t;}catch(e){}
@@ -60,7 +61,7 @@ $('#regBtn').onclick=()=>{const n=$('#fio').value.trim().replace(/\s+/g,' '),g=$
 if(n.split(' ').length<2||n.length<5)return $('#regErr').textContent='Введіть ПІБ повністю (щонайменше прізвище та ім’я).';
 if(g.length<2)return $('#regErr').textContent='Введіть назву групи.';
 if(!$('#agree').checked)return $('#regErr').textContent='Підтвердьте ознайомлення з правилами.';
-S.student={name:n,group:g};S.phase='pick';if(!S.order)S.order=shuffled([...Array(40).keys()].map(i=>i+1),S.seed);save();route();};
+S.student={name:n,group:g,indiv:document.querySelector('input[name=form]:checked').value==='indiv'};S.phase='pick';if(!S.order)S.order=shuffled([...Array(40).keys()].map(i=>i+1),S.seed);save();route();};
 /* ---------- КВИТКИ ---------- */
 function renderPick(){const g=$('#grid');g.innerHTML='';S.order.forEach((no,i)=>{const t=document.createElement('div');t.className='tk';t.innerHTML=`<div class="f back"></div><div class="f front"><span>Квиток</span><b>${no}</b></div>`;t.onclick=()=>pickTicket(i,no,t);g.append(t);});
 if(S.ticket){const i=S.order.indexOf(S.ticket);const t=g.children[i];t.classList.add('flip');$$('#grid .tk').forEach(x=>{if(x!==t)x.classList.add('lock');});showBrief();}}
@@ -75,7 +76,7 @@ else if(S.phase==='pick'||S.phase==='brief'){show('s-pick');renderPick();}
 else if(S.phase==='done'){show('s-done');renderDone();}
 else{show('s-ex');renderStage(true);}
 if(tick)clearInterval(tick);tick=setInterval(onTick,250);onTick();}
-function setHdr(){const h=$('#hdrInfo');h.textContent=S.student&&S.student.name?`${S.student.name} · ${S.student.group}${S.ticket?' · квиток №'+S.ticket:''}`:'';$('#hdrTimer').style.display=inExam()?'':'none';}
+function setHdr(){const h=$('#hdrInfo');h.textContent=S.student&&S.student.name?`${S.student.name} · ${S.student.group}${S.student.indiv?' · індивід.':''}${S.ticket?' · квиток №'+S.ticket:''}`:'';$('#hdrTimer').style.display=inExam()?'':'none';}
 function onTick(){if(!inExam())return;const now=Date.now(),left=S.t0+TOTAL-now;const T=$('#hdrTimer');T.textContent=fmt(left);T.className='timer'+(left<120000?' crit':left<300000?' warn':'');
 if(left<=0){finish('time');return;}
 if(S.phase==='test')tickTest(now);else if(S.phase==='bugs')tickBugs(now,left);else if(S.phase==='prog'){setStage(left,TOTAL);}}
@@ -178,7 +179,7 @@ $('#doneBody').innerHTML=`<div style="text-align:center"><div class="mut">Зал
 <table class="res"><tr><th>Етап</th><th>Бали</th></tr>
 <tr><td>1 · Тест</td><td>${r.testScore} / 12</td></tr><tr><td>2 · Знайди помилки</td><td>${r.bugScore} / 8</td></tr>
 <tr><td>3 · Програма</td><td>${r.progScore} / 20 (тестів ${r.prog.passed} з ${r.prog.total})${r.prog.status==='manual'||r.prog.status==='timeout'?' — потребує перевірки викладачем':''}</td></tr></table>
-<p class="mut">${esc(S.student.name)}, ${esc(S.student.group)} · квиток № ${S.ticket} · витрачено ${fmt(r.durationMs)} · код звіту <span class="mono">${r.code}</span></p>
+<p class="mut">${esc(S.student.name)}, ${esc(S.student.group)} · форма: ${formName()} · квиток № ${S.ticket} · витрачено ${fmt(r.durationMs)} · код звіту <span class="mono">${r.code}</span></p>
 <div class="row" style="justify-content:center"><button class="btn pri" id="pdfBtn">⬇ Завантажити PDF-звіт</button><button class="btn" id="txtBtn">Скопіювати текстовий звіт</button></div>
 <div class="err" id="dlMsg" style="text-align:center"></div>
 <details class="det"><summary>Розбір відповідей</summary>${detailsHtml(r)}</details>`;
@@ -186,13 +187,16 @@ $('#pdfBtn').onclick=downloadPdf;$('#txtBtn').onclick=copyText;}
 function detailsHtml(r){let h='<h3>Тест</h3>'+r.test.map((t,i)=>`<div style="margin:8px 0"><b>${i+1}.</b> ${esc(t.q)}${t.code?`<pre class="code">${esc(t.code)}</pre>`:''}<div>Ваша відповідь: <span class="badge ${t.ok?'ok':'no'}">${esc(t.chosen==null?'— немає —':t.chosen)}</span>${t.ok?'':` · правильно: <b>${esc(t.correct)}</b>`}</div></div>`).join('');
 h+='<h3>Знайди помилки</h3>'+r.bugs.map((b,i)=>`<div style="margin:8px 0"><b>${i+1}.</b> ${esc(b.task)}<pre class="code">${esc(b.code)}</pre><div>Рядок: ${b.line||'—'} ${b.lineOk?'✓':`✗ (правильно: ${b.rightLine})`} · виправлення: ${b.fixOk?'✓':'✗'}${b.fixOk?'':`<pre class="code">${esc(b.rightFix)}</pre>`}</div></div>`).join('');
 h+=`<h3>Програма: ${esc(r.prog.title)}</h3><pre class="code">${esc(r.prog.code||'(порожньо)')}</pre><div class="tests">${r.prog.tests.map(t=>`<div class="${t.ok?'ok':'no'}">${t.ok?'✓':'✗'} ${esc(t.call)} → ${esc(t.got)}${t.ok?'':' (очікувалось '+esc(t.exp)+')'}</div>`).join('')}</div>`;return h;}
-function textReport(){const r=S.result;return `ПРОТОКОЛ ЗАЛІКУ — Сучасні мови програмування\nПолтавський фаховий коледж\nСтудент: ${S.student.name}, група ${S.student.group}\nКвиток № ${S.ticket}\nПочаток: ${dt(r.start)}, тривалість: ${fmt(r.durationMs)}\nТест: ${r.testScore}/12; Помилки: ${r.bugScore}/8; Програма: ${r.progScore}/20 (${r.prog.passed}/${r.prog.total} тестів)\nРазом: ${r.total}/40 (${r.pct}%) — ${r.grade}\nПеремикань вкладки: ${r.ac.hidden}; втрат фокусу: ${r.ac.blur}; спроб вставки: ${r.ac.paste}\nКод звіту: ${r.code}\n\nКод програми:\n${r.prog.code}`;}
+function textReport(){const r=S.result;return `ПРОТОКОЛ ЗАЛІКУ — Сучасні мови програмування\nПолтавський фаховий коледж\nСтудент: ${S.student.name}, група ${S.student.group}\nФорма навчання: ${formName()}\nКвиток № ${S.ticket}\nПочаток: ${dt(r.start)}, тривалість: ${fmt(r.durationMs)}\nТест: ${r.testScore}/12; Помилки: ${r.bugScore}/8; Програма: ${r.progScore}/20 (${r.prog.passed}/${r.prog.total} тестів)\nРазом: ${r.total}/40 (${r.pct}%) — ${r.grade}\nПеремикань вкладки: ${r.ac.hidden}; втрат фокусу: ${r.ac.blur}; спроб вставки: ${r.ac.paste}\nКод звіту: ${r.code}\n\nКод програми:\n${r.prog.code}`;}
 async function copyText(){const m=$('#dlMsg');try{await navigator.clipboard.writeText(textReport());m.style.color='var(--ok)';m.textContent='Скопійовано.';}catch(e){m.style.color='var(--bad)';m.textContent='Не вдалося скопіювати — скористайтесь розбором нижче та зробіть скріншот.';}}
 async function downloadPdf(){const m=$('#dlMsg');m.style.color='var(--mut)';m.textContent='Створення PDF…';
-try{const buf=await buildPdf(S.result);const dl=await window.claude.use('downloads');
-if(!dl){m.style.color='var(--bad)';m.textContent='Завантаження файлів у цьому вікні недоступне. Відкрийте сторінку в браузері або скопіюйте текстовий звіт.';return;}
-const fn=`Zalik_${S.student.group}_${S.student.name.split(' ')[0]}_kvytok${S.ticket}.pdf`.replace(/[^\p{L}\p{N}.-]+/gu,'_');
-await dl.save({filename:fn,data:buf});m.style.color='var(--ok)';m.textContent='PDF збережено.';}
+try{const buf=await buildPdf(S.result);const fn=`Zalik_${S.student.group}_${S.student.name.split(' ')[0]}_kvytok${S.ticket}.pdf`.replace(/[^\p{L}\p{N}.-]+/gu,'_');
+let dl=null,inViewer=!!(window.claude&&window.claude.use);
+if(inViewer){try{dl=await window.claude.use('downloads');}catch(e){dl=null;}}
+if(dl){await dl.save({filename:fn,data:buf});}
+else if(inViewer){m.style.color='var(--bad)';m.textContent='Завантаження файлів у цьому вікні недоступне. Відкрийте сторінку в браузері або скопіюйте текстовий звіт.';return;}
+else{const url=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);}
+m.style.color='var(--ok)';m.textContent='PDF сформовано: '+fn;}
 catch(e){m.style.color='var(--bad)';m.textContent=(e&&e.code==='declined')?'Збереження скасовано.':'Не вдалося зберегти PDF'+(e&&e.message?': '+e.message:'')+'. Спробуйте ще раз або скопіюйте текстовий звіт.';}}
 /* ---------- PDF ---------- */
 function loadScript(src){return new Promise((res,rej)=>{if(window.jspdf)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('jsPDF'));document.head.append(s);});}
@@ -216,7 +220,7 @@ doc.setFont('DV','bold');doc.setFontSize(16);doc.setTextColor(11,70,140);doc.tex
 doc.setFont('DV','normal');doc.setFontSize(10.5);doc.setTextColor(60,70,90);doc.text('Сучасні мови програмування (ОК16) · Python',M+27,y+14);doc.text('Полтавський фаховий коледж',M+27,y+19.5);y+=28;
 doc.setDrawColor(11,107,203);doc.setLineWidth(.6);doc.line(M,y,PW-M,y);y+=5;
 const kv=(k,v)=>{need(7);doc.setFont('DV','bold');doc.setFontSize(10.5);doc.setTextColor(60,70,90);doc.text(k,M,y+4);doc.setFont('DV','normal');doc.setTextColor(20,30,45);const ls=doc.splitTextToSize(String(v),CW-48);doc.text(ls,M+48,y+4);y+=Math.max(6.5,ls.length*5.2);};
-kv('Студент:',S.student.name);kv('Група:',S.student.group);kv('Квиток №:',S.ticket);kv('Початок:',dt(r.start));kv('Завершення:',dt(r.end)+(r.reason==='time'?' (вичерпано час)':''));kv('Витрачено часу:',fmt(r.durationMs)+' з 40:00');kv('Код звіту:',r.code);
+kv('Студент:',S.student.name);kv('Група:',S.student.group);kv('Форма навчання:',formName()+(S.student.indiv?' (полегшені завдання, теми практичних 1–6)':''));kv('Квиток №:',S.ticket);kv('Початок:',dt(r.start));kv('Завершення:',dt(r.end)+(r.reason==='time'?' (вичерпано час)':''));kv('Витрачено часу:',fmt(r.durationMs)+' з 40:00');kv('Код звіту:',r.code);
 y+=3;
 // таблиця балів
 const rows=[['Етап','Максимум','Отримано'],['1 · Тест (12 питань, 30 с на питання)','12',String(r.testScore)],['2 · Знайди помилки (4 завдання)','8',String(r.bugScore)],['3 · Програма ('+r.prog.passed+' з '+r.prog.total+' тестів)','20',String(r.progScore)],['РАЗОМ','40',String(r.total)]];

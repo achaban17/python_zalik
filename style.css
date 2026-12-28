@@ -68,3 +68,8 @@ footer{position:relative;z-index:1;text-align:center;color:var(--mut);font-size:
 .det{margin-top:10px}.det summary{cursor:pointer;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){#hdrInfo,.brand small{display:none}.timer{font-size:18px}h1{font-size:24px}}
+
+.forms{display:grid;gap:10px;grid-template-columns:1fr 1fr}@media(max-width:700px){.forms{grid-template-columns:1fr}}
+.fopt{display:flex;gap:10px;align-items:flex-start;margin:0;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:var(--bg2);font-weight:500}
+.fopt:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 30%,transparent)}
+.fopt input{margin-top:5px;width:18px;height:18px}.fopt small{display:block;color:var(--mut);font-weight:400}

@@ -26,6 +26,11 @@
   <h2>1. Дані студента</h2>
   <label for="fio">ПІБ</label><input type="text" id="fio" autocomplete="off" placeholder="Прізвище Ім’я По батькові">
   <label for="grp">Група</label><input type="text" id="grp" autocomplete="off" placeholder="Наприклад, КН-21">
+  <label>Форма навчання</label>
+  <div class="forms" id="formSel">
+    <label class="fopt"><input type="radio" name="form" value="day" checked><span><b>Денна / заочна (стандартна)</b><small>Завдання за всіма 8 темами курсу</small></span></label>
+    <label class="fopt"><input type="radio" name="form" value="indiv"><span><b>Індивідуальна форма навчання</b><small>Полегшені завдання за темами перших шести практичних робіт</small></span></label>
+  </div>
   <h2 style="margin-top:22px">Правила заліку</h2>
   <ul class="rules">
     <li>Загальний час — <b>40 хвилин</b>. Таймер запускається після натискання «Розпочати залік» і не зупиняється, навіть якщо оновити сторінку.</li>
